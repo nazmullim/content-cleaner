@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Product Content Cleaner</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f5f3;color:#1a1a1a;min-height:100vh;padding:2rem}
+.container{max-width:940px;margin:0 auto}
+h1{font-size:22px;font-weight:600;margin-bottom:6px}
+.sub{font-size:14px;color:#666;margin-bottom:2rem}
+.card{background:#fff;border:1px solid #e5e5e5;border-radius:12px;padding:1.25rem;margin-bottom:1.25rem}
+.card h3{font-size:14px;font-weight:600;margin-bottom:12px;color:#333;display:flex;align-items:center;gap:8px}
+.step-num{background:#1a1a1a;color:#fff;width:20px;height:20px;border-radius:50%;font-size:11px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+.upload-zone{border:2px dashed #ccc;border-radius:10px;padding:2rem;text-align:center;cursor:pointer;background:#fafafa;transition:border-color 0.2s}
+.upload-zone:hover{border-color:#555}
+.upload-zone svg{width:32px;height:32px;color:#999;display:block;margin:0 auto 8px}
+.upload-zone p{font-size:13px;color:#888}
+.upload-zone input{display:none}
+.file-badge{background:#e8f5e9;border-radius:8px;padding:10px 14px;font-size:13px;color:#2e7d32;display:none;align-items:center;gap:8px;margin-top:10px}
+.rules-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rule-item{border:1px solid #e5e5e5;border-radius:10px;padding:12px 14px;transition:border-color 0.2s,background 0.2s;cursor:pointer;user-select:none}
+.rule-item.active{border-color:#4a90e2;background:#f0f6ff}
+.rule-item.inactive{border-color:#e5e5e5;background:#fafafa;opacity:0.6}
+.rule-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.rule-title{font-size:13px;font-weight:600;color:#1a1a1a}
+.toggle{width:36px;height:20px;border-radius:10px;background:#ccc;position:relative;transition:background 0.2s;flex-shrink:0}
+.toggle.on{background:#4a90e2}
+.toggle::after{content:'';width:16px;height:16px;border-radius:50%;background:#fff;position:absolute;top:2px;left:2px;transition:left 0.2s}
+.toggle.on::after{left:18px}
+.rule-desc{font-size:11px;color:#888;line-height:1.5}
+.rule-sub{margin-top:8px;padding-top:8px;border-top:1px solid #f0f0f0}
+.rule-sub-item{display:flex;align-items:center;justify-content:space-between;padding:4px 0;cursor:pointer}
+.rule-sub-item span{font-size:11px;color:#555}
+.toggle-sm{width:28px;height:16px;border-radius:8px;background:#ccc;position:relative;transition:background 0.2s;flex-shrink:0}
+.toggle-sm.on{background:#4a90e2}
+.toggle-sm::after{content:'';width:12px;height:12px;border-radius:50%;background:#fff;position:absolute;top:2px;left:2px;transition:left 0.2s}
+.toggle-sm.on::after{left:14px}
+.rule-item.inactive .rule-sub{display:none}
+.row-config{display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap}
+.row-config label{font-size:13px;color:#555;min-width:130px}
+input[type=number]{width:100px;padding:7px 10px;border:1px solid #ddd;border-radius:8px;font-size:14px;color:#1a1a1a}
+input[type=number]:focus{outline:none;border-color:#555}
+.hint{font-size:12px;color:#999;margin-bottom:10px}
+.chunk-preview{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.cp{background:#f0f4ff;border:1px solid #c5d0f0;border-radius:7px;padding:5px 10px;font-size:11px;color:#3451a0;font-weight:500}
+.cp.last{background:#fff3e0;border-color:#f0c070;color:#b45309}
+.mode-select{display:flex;gap:0;margin-bottom:14px;border:1px solid #ddd;border-radius:8px;overflow:hidden;width:fit-content}
+.mode-btn{padding:8px 18px;font-size:13px;font-weight:500;cursor:pointer;border:none;background:#fff;color:#666;transition:all 0.15s}
+.mode-btn.active{background:#1a1a1a;color:#fff}
+.mode-btn:first-child{border-right:1px solid #ddd}
+button{padding:9px 20px;border-radius:8px;font-size:14px;font-weight:500;cursor:pointer;border:1px solid #ddd;background:#fff;color:#1a1a1a;transition:all 0.15s}
+button:hover:not(:disabled){background:#f5f5f5}
+button:disabled{opacity:0.4;cursor:not-allowed}
+.btn-primary{background:#1a1a1a;color:#fff;border-color:#1a1a1a}
+.btn-primary:hover:not(:disabled){background:#333;border-color:#333}
+.btn-danger{background:#dc3545;color:#fff;border-color:#dc3545}
+.btn-danger:hover:not(:disabled){background:#c82333;border-color:#c82333}
+.chunks-grid{display:grid;gap:10px;margin-bottom:1rem}
+.chunk-card{background:#fff;border:1px solid #e5e5e5;border-radius:10px;padding:1rem}
+.chunk-card.running-card{border-color:#4a90e2;background:#f8fbff}
+.chunk-card .lbl{font-size:11px;color:#999;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:3px}
+.chunk-card .ttl{font-size:14px;font-weight:600;margin-bottom:2px}
+.chunk-card .rws{font-size:12px;color:#888;margin-bottom:8px}
+.ctime{font-size:11px;color:#4a90e2;font-weight:500;margin-top:6px;min-height:14px}
+.ctime.live{color:#b45309}
+.cnt-row{display:flex;justify-content:space-between;align-items:center;margin-top:8px;margin-bottom:3px}
+.cnt-label{font-size:12px;font-weight:600;color:#3451a0}
+.pbar{height:8px;background:#eee;border-radius:4px;margin-top:2px;overflow:hidden}
+.pfill{height:100%;background:#4a90e2;border-radius:4px;transition:width 0.4s;width:0}
+.badge{font-size:11px;padding:3px 10px;border-radius:20px;display:inline-block;font-weight:500}
+.b-pending{background:#f0f0f0;color:#888}
+.b-running{background:#fff3cd;color:#856404}
+.b-done{background:#d4edda;color:#155724}
+.b-error{background:#f8d7da;color:#721c24}
+.dl-row{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.dl-btn{display:inline-flex;align-items:center;gap:5px;padding:6px 11px;border:1px solid #ddd;border-radius:7px;background:#fafafa;cursor:pointer;font-size:11px;font-weight:500;color:#1a1a1a;text-decoration:none;transition:background 0.15s}
+.dl-btn:hover{background:#efefef}
+.dl-btn.off{opacity:0.35;pointer-events:none}
+.dl-btn svg{width:12px;height:12px;flex-shrink:0}
+.actions{display:none;gap:10px;flex-wrap:wrap;margin-bottom:1rem;align-items:center}
+.mode-info{font-size:12px;color:#888;padding:6px 12px;background:#f9f9f9;border-radius:7px;border:1px solid #eee}
+.summary{display:none;background:#d4edda;border-radius:8px;padding:12px 16px;font-size:14px;color:#155724;margin-bottom:1rem;font-weight:500}
+.dl-all-wrap{display:none;background:#fff;border:1px solid #e5e5e5;border-radius:10px;padding:1rem;margin-bottom:1rem;align-items:center;gap:12px}
+.log{background:#1a1a1a;border-radius:10px;padding:14px 16px;font-size:12px;font-family:'SF Mono','Fira Code',monospace;color:#a8e6a8;max-height:220px;overflow-y:auto;line-height:1.7;white-space:pre-wrap;word-break:break-all}
+.log .err{color:#ff8080}
+.log .warn{color:#ffd080}
+.active-rules-bar{font-size:12px;color:#666;margin-top:10px;padding:8px 12px;background:#f9f9f9;border-radius:7px;border:1px solid #eee}
+.active-rules-bar span{color:#4a90e2;font-weight:500}
+.overall-bar{background:#f0f4ff;border:1px solid #c5d0f0;border-radius:8px;padding:10px 14px;margin-bottom:10px;display:none}
+.overall-bar-label{font-size:12px;color:#3451a0;margin-bottom:6px;font-weight:500}
+.overall-pbar{height:6px;background:#dde6f9;border-radius:3px;overflow:hidden}
+.overall-pfill{height:100%;background:#4a90e2;border-radius:3px;transition:width 0.4s;width:0}
+.overall-stat{font-size:11px;color:#666;margin-top:5px}
+.api-key-row{display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.api-key-row label{font-size:13px;color:#555;min-width:130px}
+.api-key-row input{flex:1;min-width:200px;padding:7px 10px;border:1px solid #ddd;border-radius:8px;font-size:13px}
+.api-key-row input:focus{outline:none;border-color:#555}
+.api-hint{font-size:11px;color:#999;margin-top:4px}
+.adv{font-size:12px;color:#888;margin-top:8px}
+.adv summary{cursor:pointer;color:#4a90e2}
+.adv-row{display:flex;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap}
+.adv-row label{font-size:12px;color:#555;min-width:130px}
+.time-report{display:none;background:#fff;border:1px solid #e5e5e5;border-radius:10px;padding:1.1rem 1.25rem;margin-bottom:1rem}
+.time-report h4{font-size:13px;font-weight:600;margin-bottom:10px;color:#333;display:flex;align-items:center;gap:7px}
+.time-report h4 svg{width:15px;height:15px;color:#4a90e2}
+.tr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:7px;margin-bottom:12px}
+.tr-cell{background:#f7f9fc;border:1px solid #eef1f6;border-radius:7px;padding:7px 10px}
+.tr-cell .k{font-size:10px;color:#999;text-transform:uppercase;letter-spacing:0.4px}
+.tr-cell .v{font-size:13px;font-weight:600;color:#1a1a1a;margin-top:2px}
+.tr-total{display:flex;flex-wrap:wrap;gap:18px;padding-top:11px;border-top:1px solid #f0f0f0}
+.tr-total .item .k{font-size:10px;color:#999;text-transform:uppercase;letter-spacing:0.4px}
+.tr-total .item .v{font-size:18px;font-weight:700;color:#155724;margin-top:2px}
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Product content cleaner</h1>
+  <p class="sub">Upload to configure rules to set chunks to process to download &nbsp;-&nbsp; <em>Powered by Gemini 3.1 Flash Lite</em></p>
+
+  <div class="card">
+    <h3><span class="step-num">0</span> Gemini API Key</h3>
+    <div class="api-key-row">
+      <label>API Key</label>
+      <input type="password" id="apiKey" placeholder="AIza..." value="">
+    </div>
+    <p class="api-hint">Free key from <a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com</a> - stays in your browser only, never sent anywhere except Google</p>
+    <div class="api-key-row" style="margin-top:6px">
+      <label></label>
+      <label style="min-width:auto;display:flex;align-items:center;gap:7px;cursor:pointer;font-size:12px;color:#555">
+        <input type="checkbox" id="rememberKey" style="width:auto;min-width:auto;flex:none;cursor:pointer" onchange="onRememberToggle()">
+        Remember my key on this browser
+      </label>
+      <span id="keyStatus" style="font-size:11px;color:#2e7d32"></span>
+    </div>
+    <details class="adv">
+      <summary>Advanced settings</summary>
+      <div class="adv-row"><label>Batch size (rows/call)</label><input type="number" id="batchSize" value="25" min="1" max="50"></div>
+      <div class="adv-row"><label>Delay between calls (s)</label><input type="number" id="callDelay" value="4.5" min="0" max="30" step="0.5"></div>
+      <p class="api-hint">RPD limit is 500/day. Bigger batch = more products/day. Delay keeps you under RPM 15/min.</p>
+    </details>
+  </div>
+
+  <div class="card">
+    <h3><span class="step-num">1</span> Upload file</h3>
+    <div class="upload-zone" onclick="document.getElementById('fi').click()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+      <p>Click to upload Excel file (.xlsx)</p>
+      <input type="file" id="fi" accept=".xlsx,.xls">
+    </div>
+    <div class="file-badge" id="fbadge">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+      <span id="fbtext"></span>
+    </div>
+  </div>
+
+  <div class="card" id="rulesCard" style="display:none">
+    <h3><span class="step-num">2</span> Configure rules <span style="font-size:11px;font-weight:400;color:#999;margin-left:6px">- toggle on/off</span></h3>
+    <div class="rules-grid">
+      <div class="rule-item active" id="rule-name" onclick="toggleRule('name',event)">
+        <div class="rule-header"><div class="rule-title">Name cleaning</div><div class="toggle on" id="tog-name"></div></div>
+        <div class="rule-desc">Fix spelling, remove duplicate words, fix spaces and dashes</div>
+        <div class="rule-sub">
+          <div class="rule-sub-item" onclick="toggleSub('name-spell',event)"><span>Spelling fix (Febric to Fabric etc)</span><div class="toggle-sm on" id="tog-name-spell"></div></div>
+          <div class="rule-sub-item" onclick="toggleSub('name-dup',event)"><span>Remove duplicate words</span><div class="toggle-sm on" id="tog-name-dup"></div></div>
+          <div class="rule-sub-item" onclick="toggleSub('name-space',event)"><span>Fix extra spaces and dashes</span><div class="toggle-sm on" id="tog-name-space"></div></div>
+        </div>
+      </div>
+      <div class="rule-item active" id="rule-hl-format" onclick="toggleRule('hl-format',event)">
+        <div class="rule-header"><div class="rule-title">Highlights - HTML format</div><div class="toggle on" id="tog-hl-format"></div></div>
+        <div class="rule-desc">Convert plain text to ul/li, fix existing HTML tags</div>
+        <div class="rule-sub">
+          <div class="rule-sub-item" onclick="toggleSub('hl-plain',event)"><span>Plain text to ul/li convert</span><div class="toggle-sm on" id="tog-hl-plain"></div></div>
+          <div class="rule-sub-item" onclick="toggleSub('hl-existing',event)"><span>Clean existing HTML to ul/li</span><div class="toggle-sm on" id="tog-hl-existing"></div></div>
+          <div class="rule-sub-item" onclick="toggleSub('hl-img',event)"><span>Remove img tags</span><div class="toggle-sm on" id="tog-hl-img"></div></div>
+        </div>
+      </div>
+      <div class="rule-item active" id="rule-hl-content" onclick="toggleRule('hl-content',event)">
+        <div class="rule-header"><div class="rule-title">Highlights - content clean</div><div class="toggle on" id="tog-hl-content"></div></div>
+        <div class="rule-desc">Remove junk, duplicates, non-English text from highlights</div>
+        <div class="rule-sub">
+          <div class="rule-sub-item" onclick="toggleSub('hl-nonlatin',event)"><span>Remove Bengali/Chinese/Arabic text</span><div class="toggle-sm on" id="tog-hl-nonlatin"></div></div>
+          <div class="rule-sub-item" onclick="toggleSub('hl-broken',event)"><span>Remove broken chars</span><div class="toggle-sm on" id="tog-hl-broken"></div></div>
+          <div class="rule-sub-item" onclick="toggleSub('hl-spam',event)"><span>Remove hashtags and keyword spam</span><div class="toggle-sm on" id="tog-hl-spam"></div></div>
+          <div class="rule-sub-item" onclick="toggleSub('hl-dup',event)"><span>Remove duplicate li items</span><div class="toggle-sm on" id="tog-hl-dup"></div></div>
+        </div>
+      </div>
+      <div class="rule-item active" id="rule-hl-fallback" onclick="toggleRule('hl-fallback',event)">
+        <div class="rule-header"><div class="rule-title">Highlights - empty fallback</div><div class="toggle on" id="tog-hl-fallback"></div></div>
+        <div class="rule-desc">If highlights empty after cleaning, generate from Name + Description</div>
+      </div>
+      <div class="rule-item active" id="rule-desc-format" onclick="toggleRule('desc-format',event)">
+        <div class="rule-header"><div class="rule-title">Description - HTML format</div><div class="toggle on" id="tog-desc-format"></div></div>
+        <div class="rule-desc">Strip all HTML tags, keep only p tags for content</div>
+        <div class="rule-sub">
+          <div class="rule-sub-item" onclick="toggleSub('desc-strip',event)"><span>Strip div/article/h2/ul/li tags</span><div class="toggle-sm on" id="tog-desc-strip"></div></div>
+          <div class="rule-sub-item" onclick="toggleSub('desc-img',event)"><span>Remove img tags</span><div class="toggle-sm on" id="tog-desc-img"></div></div>
+          <div class="rule-sub-item" onclick="toggleSub('desc-wrap',event)"><span>Wrap content in p tags</span><div class="toggle-sm on" id="tog-desc-wrap"></div></div>
+        </div>
+      </div>
+      <div class="rule-item active" id="rule-desc-content" onclick="toggleRule('desc-content',event)">
+        <div class="rule-header"><div class="rule-title">Description - content clean</div><div class="toggle on" id="tog-desc-content"></div></div>
+        <div class="rule-desc">Remove junk, non-English text, boilerplate from description</div>
+        <div class="rule-sub">
+          <div class="rule-sub-item" onclick="toggleSub('desc-nonlatin',event)"><span>Remove Bengali/Chinese/Arabic text</span><div class="toggle-sm on" id="tog-desc-nonlatin"></div></div>
+          <div class="rule-sub-item" onclick="toggleSub('desc-broken',event)"><span>Remove broken chars</span><div class="toggle-sm on" id="tog-desc-broken"></div></div>
+          <div class="rule-sub-item" onclick="toggleSub('desc-boiler',event)"><span>Replace generic boilerplate text</span><div class="toggle-sm on" id="tog-desc-boiler"></div></div>
+        </div>
+      </div>
+      <div class="rule-item active" id="rule-desc-fallback" onclick="toggleRule('desc-fallback',event)">
+        <div class="rule-header"><div class="rule-title">Description - empty fallback</div><div class="toggle on" id="tog-desc-fallback"></div></div>
+        <div class="rule-desc">If description empty after cleaning, generate from Name + Highlights</div>
+      </div>
+      <div class="rule-item active" id="rule-grammar" onclick="toggleRule('grammar',event)">
+        <div class="rule-header"><div class="rule-title">Grammar and spelling (content)</div><div class="toggle on" id="tog-grammar"></div></div>
+        <div class="rule-desc">Fix grammar mistakes and spelling errors inside highlights and description</div>
+      </div>
+    </div>
+    <div class="active-rules-bar">Active: <span id="activeRulesCount">8 / 8</span> rules enabled</div>
+  </div>
+
+  <div class="card" id="configCard" style="display:none">
+    <h3><span class="step-num">3</span> Configure chunks</h3>
+    <div class="row-config">
+      <label>Rows per chunk</label>
+      <input type="number" id="rowsPerChunk" value="500" min="10" max="99999" oninput="updatePreview()">
+    </div>
+    <p class="hint" id="hintText"></p>
+    <div class="chunk-preview" id="chunkPreview"></div>
+    <button class="btn-primary" onclick="buildChunks()">Apply and show chunks</button>
+  </div>
+
+  <div id="chunksSection" style="display:none">
+    <div class="card">
+      <h3><span class="step-num">4</span> Process chunks</h3>
+      <div style="margin-bottom:14px">
+        <div style="font-size:12px;color:#666;margin-bottom:8px;font-weight:500">Processing mode</div>
+        <div class="mode-select">
+          <div class="mode-btn active" id="modeManual" onclick="setMode('manual')">Manual - click each chunk</div>
+          <div class="mode-btn" id="modeAuto" onclick="setMode('auto')">Auto - run all chunks</div>
+        </div>
+      </div>
+      <div class="overall-bar" id="overallBar">
+        <div class="overall-bar-label" id="overallLabel">Overall progress</div>
+        <div class="overall-pbar"><div class="overall-pfill" id="overallFill"></div></div>
+        <div class="overall-stat" id="overallStat">0 / 0 products done</div>
+      </div>
+      <div class="chunks-grid" id="chunksGrid"></div>
+    </div>
+    <div class="actions" id="actionsBar">
+      <button class="btn-primary" id="btnStart" onclick="handleStart()">Start chunk 1</button>
+      <button class="btn-danger" id="btnStop" onclick="stopAuto()" style="display:none">Stop</button>
+      <div class="mode-info" id="modeInfo">Click "Start chunk 1" to begin</div>
+    </div>
+    <div class="time-report" id="timeReport">
+      <h4><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> Timing report</h4>
+      <div class="tr-grid" id="trGrid"></div>
+      <div class="tr-total" id="trTotal"></div>
+    </div>
+    <div class="summary" id="summary"></div>
+    <div class="dl-all-wrap" id="dlAllWrap">
+      <span style="font-size:14px;font-weight:500">All chunks complete</span>
+      <a class="dl-btn" href="#" onclick="return dlAll()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+        Download all combined
+      </a>
+    </div>
+  </div>
+
+  <div class="log" id="logBox">Waiting for file upload...
+</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+const MODEL_NAME='gemini-3.1-flash-lite';
+const MAX_RETRIES=3, RETRY_DELAY=4000, SPLIT_MAX_DEPTH=4;
+
+let allRows=[], chunks=[], cleanedChunks=[], currentChunk=0, isRunning=false;
+let processMode='manual', stopRequested=false;
+let chunkTimes=[], grandStart=null, liveTimer=null;
+let outOrder=['ID','Name','Description','Highlights'];
+let detected={};
+
+function fmtTime(sec){
+  sec=Math.round(sec);
+  if(sec<60) return sec+'s';
+  const m=Math.floor(sec/60), s=sec%60;
+  if(m<60) return m+'m '+s+'s';
+  const h=Math.floor(m/60), mm=m%60;
+  return h+'h '+mm+'m '+s+'s';
+}
+
+const rules={
+  'name':true,'name-spell':true,'name-dup':true,'name-space':true,
+  'hl-format':true,'hl-plain':true,'hl-existing':true,'hl-img':true,
+  'hl-content':true,'hl-nonlatin':true,'hl-broken':true,'hl-spam':true,'hl-dup':true,
+  'hl-fallback':true,
+  'desc-format':true,'desc-strip':true,'desc-img':true,'desc-wrap':true,
+  'desc-content':true,'desc-nonlatin':true,'desc-broken':true,'desc-boiler':true,
+  'desc-fallback':true,'grammar':true
+};
+const parentRules=['name','hl-format','hl-content','hl-fallback','desc-format','desc-content','desc-fallback','grammar'];
+
+function toggleRule(key,e){e&&e.stopPropagation();rules[key]=!rules[key];document.getElementById('tog-'+key).className='toggle'+(rules[key]?' on':'');document.getElementById('rule-'+key).className='rule-item'+(rules[key]?' active':' inactive');updateRulesBar();}
+function toggleSub(key,e){e&&e.stopPropagation();rules[key]=!rules[key];document.getElementById('tog-'+key).className='toggle-sm'+(rules[key]?' on':'');}
+function updateRulesBar(){const a=parentRules.filter(k=>rules[k]).length;document.getElementById('activeRulesCount').textContent=a+' / '+parentRules.length;}
+
+function setMode(m){
+  processMode=m;
+  document.getElementById('modeManual').className='mode-btn'+(m==='manual'?' active':'');
+  document.getElementById('modeAuto').className='mode-btn'+(m==='auto'?' active':'');
+  const btn=document.getElementById('btnStart');
+  if(currentChunk<chunks.length) btn.textContent=m==='auto'?'Start all chunks (auto)':'Start chunk '+(currentChunk+1);
+  document.getElementById('modeInfo').textContent=m==='auto'?'All chunks will run automatically':'Click button after each chunk completes';
+}
+
+// ---------- Column detection ----------
+function norm(s){return String(s).toLowerCase().replace(/[^a-z0-9]/g,'');}
+const ID_KEYS=['productid','productskuid','prodid','id','sku','skuid','itemid','productcode','productno','code'];
+const NAME_KEYS=['productname','producttitle','itemname','title','name','product'];
+const DESC_KEYS=['productdescription','longdescription','fulldescription','description','desc','details','productdetails','body','content'];
+const HL_KEYS=['producthighlights','keyhighlights','keyfeatures','highlights','highlight','features','feature','bulletpoints','bullets','keypoints','specifications','specs'];
+
+function detectColumns(headers){
+  const map={};
+  headers.forEach(h=>{const n=norm(h);if(!(n in map)) map[n]=h;});
+  function resolve(cands){
+    for(const c of cands){if(c in map) return map[c];}
+    for(const c of cands){for(const nk in map){if(nk.includes(c)||c.includes(nk)) return map[nk];}}
+    return null;
+  }
+  const cId=resolve(ID_KEYS),cName=resolve(NAME_KEYS),cDesc=resolve(DESC_KEYS),cHl=resolve(HL_KEYS);
+  const posD=cDesc?headers.indexOf(cDesc):999;
+  const posH=cHl?headers.indexOf(cHl):1000;
+  const tail=(posD<=posH)?['Description','Highlights']:['Highlights','Description'];
+  return {cId,cName,cDesc,cHl,order:['ID','Name'].concat(tail)};
+}
+
+document.getElementById('fi').addEventListener('change', async e=>{
+  const file=e.target.files[0]; if(!file) return;
+  const buf=await file.arrayBuffer();
+  const wb=XLSX.read(buf,{type:'array'});
+  const ws=wb.Sheets[wb.SheetNames[0]];
+  allRows=XLSX.utils.sheet_to_json(ws,{defval:''});
+  const headers=allRows.length?Object.keys(allRows[0]):[];
+  detected=detectColumns(headers);
+  outOrder=detected.order;
+  document.getElementById('fbadge').style.display='flex';
+  document.getElementById('fbtext').textContent=file.name+' - '+allRows.length+' rows loaded';
+  document.getElementById('rulesCard').style.display='block';
+  document.getElementById('configCard').style.display='block';
+  updatePreview();
+  log('File loaded: '+allRows.length+' rows');
+  log('Columns -> ID:'+detected.cId+' Name:'+detected.cName+' Desc:'+detected.cDesc+' HL:'+detected.cHl);
+  log('Output order: '+outOrder.join(', '));
+});
+
+function gId(r){return detected.cId?String(r[detected.cId]||''):'';}
+function gName(r){return detected.cName?String(r[detected.cName]||''):'';}
+function gHl(r){return detected.cHl?String(r[detected.cHl]||''):'';}
+function gDesc(r){return detected.cDesc?String(r[detected.cDesc]||''):'';}
+
+function updatePreview(){
+  const total=allRows.length; if(!total) return;
+  const rpc=parseInt(document.getElementById('rowsPerChunk').value)||500;
+  const n=Math.ceil(total/rpc);
+  document.getElementById('hintText').textContent=total+' rows to '+n+' chunk'+(n>1?'s':'')+' (last chunk may have fewer rows)';
+  const prev=document.getElementById('chunkPreview'); prev.innerHTML='';
+  for(let i=0;i<n;i++){const s=i*rpc,en=Math.min(s+rpc,total);const d=document.createElement('div');d.className='cp'+(i===n-1&&n>1?' last':'');d.textContent='Chunk '+(i+1)+': rows '+(s+1)+'-'+en+' ('+(en-s)+')';prev.appendChild(d);}
+}
+
+function buildChunks(){
+  const total=allRows.length; if(!total) return;
+  const rpc=parseInt(document.getElementById('rowsPerChunk').value)||500;
+  chunks=[]; cleanedChunks=[]; currentChunk=0; stopRequested=false;
+  chunkTimes=[]; grandStart=null;
+  for(let i=0;i<total;i+=rpc){chunks.push(allRows.slice(i,i+rpc));cleanedChunks.push([]);chunkTimes.push(null);}
+  renderChunkCards();
+  document.getElementById('chunksSection').style.display='block';
+  document.getElementById('actionsBar').style.display='flex';
+  document.getElementById('summary').style.display='none';
+  document.getElementById('dlAllWrap').style.display='none';
+  document.getElementById('overallBar').style.display='block';
+  document.getElementById('timeReport').style.display='none';
+  updateBtn(); setMode(processMode); updateOverall();
+  log('\n'+chunks.length+' chunks configured ('+rpc+' rows each) - '+total+' products total');
+}
+
+function renderChunkCards(){
+  const grid=document.getElementById('chunksGrid');
+  grid.innerHTML='';
+  const cols=Math.min(chunks.length<=3?chunks.length:4,4);
+  grid.style.gridTemplateColumns='repeat('+cols+',1fr)';
+  const rpc=parseInt(document.getElementById('rowsPerChunk').value)||500;
+  chunks.forEach((ch,i)=>{
+    const s=i*rpc+1,en=Math.min((i+1)*rpc,allRows.length);
+    grid.innerHTML+='<div class="chunk-card" id="card'+i+'"><div class="lbl">Chunk '+(i+1)+'</div><div class="ttl">Rows '+s+'-'+en+'</div><div class="rws">'+ch.length+' rows</div><span class="badge b-pending" id="st'+i+'">Pending</span><div class="ctime" id="time'+i+'"></div><div class="cnt-row"><span class="cnt-label" id="cnt'+i+'">0 / '+ch.length+' (0%)</span></div><div class="pbar"><div class="pfill" id="bar'+i+'"></div></div><div class="dl-row"><a class="dl-btn off" id="dl'+i+'" href="#" onclick="return dlChunk('+i+')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>Download chunk '+(i+1)+'</a></div></div>';
+  });
+}
+
+function updateBtn(){
+  const btn=document.getElementById('btnStart');
+  if(currentChunk>=chunks.length){btn.textContent='All done';btn.disabled=true;}
+  else{btn.textContent=processMode==='auto'?'Start all chunks (auto)':'Start chunk '+(currentChunk+1);btn.disabled=isRunning;}
+}
+
+function handleStart(){
+  if(!document.getElementById('apiKey').value.trim()){alert('Please enter your Gemini API key first (Step 0).');return;}
+  if(processMode==='auto') runAllAuto();else startSingleChunk();
+}
+
+async function runAllAuto(){
+  if(isRunning) return;
+  stopRequested=false;
+  document.getElementById('btnStop').style.display='inline-block';
+  document.getElementById('btnStart').style.display='none';
+  document.getElementById('overallBar').style.display='block';
+  updateOverall();
+  while(currentChunk<chunks.length){
+    if(stopRequested){
+      log('\nStopped by user.');
+      document.getElementById('btnStart').textContent='Resume from chunk '+(currentChunk+1);
+      document.getElementById('btnStart').style.display='inline-block';
+      document.getElementById('btnStop').style.display='none';
+      isRunning=false; return;
+    }
+    await runChunk(currentChunk);
+    currentChunk++; updateOverall();
+  }
+  document.getElementById('btnStop').style.display='none';
+  finishAll();
+}
+
+async function startSingleChunk(){
+  if(isRunning||currentChunk>=chunks.length) return;
+  await runChunk(currentChunk);
+  currentChunk++;
+  const totalSoFar=cleanedChunks.reduce((s,c)=>s+c.length,0);
+  renderTimeReport(totalSoFar);
+  if(currentChunk>=chunks.length) finishAll();
+  else updateBtn();
+}
+
+function stopAuto(){stopRequested=true;document.getElementById('modeInfo').textContent='Stopping after current batch...';}
+
+// ---------- Prompt builder ----------
+function buildPrompt(batch){
+  const r=rules;
+  let nameSection;
+  if(r['name']){
+    const p=[];
+    if(r['name-spell']) p.push('Fix spelling: Febric->Fabric, Jearsy/Jarsey->Jersey, Lenth->Length, Comfotable->Comfortable. Fix other obvious misspellings.');
+    if(r['name-dup']) p.push('Remove duplicate consecutive words.');
+    if(r['name-space']) p.push('Fix extra spaces, trailing/leading dashes, double spaces.');
+    p.push('Keep product type, color, and key attributes intact.');
+    nameSection='NAME rules:\n'+p.join('\n');
+  } else nameSection='NAME: return as-is, no changes';
+
+  let hl;
+  if(r['hl-format']||r['hl-content']||r['hl-fallback']){
+    const p=['HIGHLIGHTS rules:'];
+    if(r['hl-format']){
+      if(r['hl-plain']) p.push('- Plain text: convert each line/point to li, wrap in ul');
+      if(r['hl-existing']) p.push('- Existing HTML: strip all tags/styles, reformat as clean ul/li');
+      if(r['hl-img']) p.push('- Remove all img tags');
+    }
+    if(r['hl-content']){
+      if(r['hl-nonlatin']) p.push('- Remove Bengali/Chinese/Japanese/Arabic/non-Latin text from li items');
+      if(r['hl-broken']) p.push('- Remove encoding artifacts and broken characters');
+      if(r['hl-spam']) p.push('- Remove hashtags and keyword-spam li items');
+      if(r['hl-dup']) p.push('- Remove duplicate li items');
+    }
+    p.push('- Remove empty li items');
+    if(r['hl-fallback']) p.push('- If empty after cleaning: generate 3-5 li from Name+Description only');
+    else p.push('- If empty after cleaning: leave empty');
+    p.push('- Final output: valid ul with li items only, no other tags');
+    hl=p.join('\n');
+  } else hl='HIGHLIGHTS: return as-is, no changes';
+
+  let desc;
+  if(r['desc-format']||r['desc-content']||r['desc-fallback']){
+    const p=['DESCRIPTION rules:'];
+    if(r['desc-format']){
+      if(r['desc-strip']) p.push('- Strip all HTML tags (div/article/h1-h6/ul/li/span/strong/em etc), keep text');
+      if(r['desc-img']) p.push('- Remove all img tags');
+      if(r['desc-wrap']) p.push('- Wrap text in p tags only');
+    }
+    if(r['desc-content']){
+      if(r['desc-nonlatin']) p.push('- Remove Bengali/Chinese/Japanese/Arabic/non-Latin text');
+      if(r['desc-broken']) p.push('- Remove encoding artifacts and broken characters');
+      if(r['desc-boiler']) p.push('- Replace generic seller boilerplate with product-specific description');
+    }
+    if(r['desc-fallback']) p.push('- If empty after cleaning: write 2-3 p tags from Name+Highlights only');
+    else p.push('- If empty after cleaning: leave empty');
+    p.push('- Final output: p tags only, no other HTML');
+    desc=p.join('\n');
+  } else desc='DESCRIPTION: return as-is, no changes';
+
+  const grammar=r['grammar']?'Also fix grammar and spelling errors in highlights and description text.':'';
+
+  return 'You are a product content cleaner. Return ONLY a valid JSON array, no markdown, no explanation, no preamble.\n\n'
+    +nameSection+'\n\n'+hl+'\n\n'+desc+'\n\n'+grammar+'\n\n'
+    +'IMPORTANT: Each input object has an "idx" number. Return the SAME idx value unchanged for each object so rows stay aligned. Do not reorder, do not skip any object, return exactly one output object per input object.\n\n'
+    +'Return ONLY a JSON array. Each object must have these exact keys: idx, name, highlights, description.\n\n'
+    +'Data:\n'+JSON.stringify(batch);
+}
+
+// ---------- Gemini call (browser -> Google) ----------
+async function callGemini(apiKey, prompt){
+  const url='https://generativelanguage.googleapis.com/v1beta/models/'+MODEL_NAME+':generateContent?key='+encodeURIComponent(apiKey);
+  const res=await fetch(url,{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({
+      contents:[{parts:[{text:prompt}]}],
+      generationConfig:{temperature:0.1,maxOutputTokens:32768}
+    })
+  });
+  if(!res.ok){const t=await res.text();throw new Error('API '+res.status+': '+t.slice(0,140));}
+  const data=await res.json();
+  let text=data.candidates[0].content.parts[0].text.trim();
+  const fence='`'.repeat(3);
+  if(text.startsWith(fence)){const nl=text.indexOf('\n');text=nl!==-1?text.slice(nl+1):text.slice(3);}
+  if(text.endsWith(fence)) text=text.slice(0,-3);
+  return JSON.parse(text.trim());
+}
+
+// Auto-split on failure: returns {idx: item} map
+async function cleanBatch(apiKey, items, depth=0){
+  try{
+    const result=await callGemini(apiKey, buildPrompt(items));
+    const out={};
+    result.forEach(it=>{out[it.idx]=it;});
+    return {map:out, note:null};
+  }catch(err){
+    if(items.length>1 && depth<SPLIT_MAX_DEPTH){
+      const mid=Math.floor(items.length/2);
+      const left=await cleanBatch(apiKey, items.slice(0,mid), depth+1);
+      await sleep(1500);
+      const right=await cleanBatch(apiKey, items.slice(mid), depth+1);
+      const merged=Object.assign({},left.map,right.map);
+      return {map:merged, note:'auto-split '+items.length+'->'+mid+'+'+(items.length-mid)};
+    }
+    return {map:{}, note:'failed: '+err.message.slice(0,60)};
+  }
+}
+
+async function runChunk(ci){
+  isRunning=true;
+  if(grandStart===null) grandStart=Date.now();
+  const apiKey=document.getElementById('apiKey').value.trim();
+  const BATCH=parseInt(document.getElementById('batchSize').value)||25;
+  const DELAY=(parseFloat(document.getElementById('callDelay').value)||4.5)*1000;
+  const chunkData=chunks[ci];
+  const t0=Date.now();
+  setSt(ci,'running','Processing...');
+  document.getElementById('card'+ci).className='chunk-card running-card';
+  log('\nChunk '+(ci+1)+': '+chunkData.length+' rows (batch '+BATCH+')');
+
+  const timeEl=document.getElementById('time'+ci);
+  const barEl=document.getElementById('bar'+ci);
+  const cntEl=document.getElementById('cnt'+ci);
+  timeEl.className='ctime live';
+  if(liveTimer) clearInterval(liveTimer);
+  liveTimer=setInterval(()=>{timeEl.textContent='Running... '+fmtTime((Date.now()-t0)/1000);},1000);
+  timeEl.textContent='Running... 0s';
+
+  const cleaned=[];
+  const totalBatches=Math.ceil(chunkData.length/BATCH);
+  for(let b=0;b<totalBatches;b++){
+    if(stopRequested) break;
+    const batchRows=chunkData.slice(b*BATCH,(b+1)*BATCH);
+    const origIds=batchRows.map(gId);
+    const items=batchRows.map((r,i)=>({idx:i,name:gName(r),highlights:gHl(r),description:gDesc(r)}));
+
+    let res={map:{},note:null};
+    for(let attempt=0;attempt<MAX_RETRIES;attempt++){
+      res=await cleanBatch(apiKey, items);
+      if(Object.keys(res.map).length) break;
+      log('  Batch '+(b+1)+' attempt '+(attempt+1)+' empty, retrying...','warn');
+      await sleep(RETRY_DELAY);
+    }
+    if(res.note) log('  Batch '+(b+1)+': '+res.note, res.note.startsWith('failed')?'err':'warn');
+
+    batchRows.forEach((r,i)=>{
+      const it=res.map[i]||{};
+      cleaned.push({'ID':origIds[i],'Name':it.name!=null?it.name:gName(r),'Description':it.description!=null?it.description:gDesc(r),'Highlights':it.highlights!=null?it.highlights:gHl(r)});
+    });
+
+    const pct=Math.round(cleaned.length/chunkData.length*100);
+    barEl.style.width=pct+'%';
+    cntEl.textContent=cleaned.length+' / '+chunkData.length+' ('+pct+'%)';
+    updateOverallLive(ci, cleaned.length);
+
+    if(b<totalBatches-1) await sleep(DELAY);
+  }
+
+  cleanedChunks[ci]=cleaned;
+  if(liveTimer){clearInterval(liveTimer);liveTimer=null;}
+  const wallSec=(Date.now()-t0)/1000;
+  const nRows=cleaned.length||1;
+  chunkTimes[ci]={wall:wallSec,rows:cleaned.length};
+  timeEl.className='ctime';
+  timeEl.textContent='Took '+fmtTime(wallSec)+' - '+(nRows/wallSec).toFixed(2)+' rows/s';
+
+  barEl.style.width='100%';
+  cntEl.textContent=cleaned.length+' / '+cleaned.length+' (100%)';
+  setSt(ci,'done','Done ('+cleaned.length+')');
+  document.getElementById('card'+ci).className='chunk-card';
+  document.getElementById('dl'+ci).className='dl-btn';
+  log('Chunk '+(ci+1)+' complete - '+cleaned.length+' rows in '+fmtTime(wallSec));
+  updateOverall();
+  isRunning=false;
+  if(processMode==='manual') updateBtn();
+}
+
+function updateOverallLive(ci,currentDone){
+  let doneRows=0;
+  for(let i=0;i<ci;i++) doneRows+=cleanedChunks[i].length;
+  doneRows+=currentDone;
+  const totalRows=allRows.length;
+  const pct=totalRows>0?Math.round(doneRows/totalRows*100):0;
+  document.getElementById('overallFill').style.width=pct+'%';
+  document.getElementById('overallLabel').textContent='Processing chunk '+(ci+1)+' of '+chunks.length+'...';
+  document.getElementById('overallStat').textContent=doneRows+' / '+totalRows+' products done ('+pct+'%) - '+ci+'/'+chunks.length+' chunks';
+}
+
+function updateOverall(){
+  const done=currentChunk,total=chunks.length;
+  const doneRows=cleanedChunks.reduce((s,c)=>s+c.length,0);
+  const totalRows=allRows.length;
+  const pct=totalRows>0?Math.round(doneRows/totalRows*100):0;
+  document.getElementById('overallFill').style.width=pct+'%';
+  document.getElementById('overallLabel').textContent=done>=total?'All chunks complete!':'Processing chunk '+(done+1)+' of '+total+'...';
+  document.getElementById('overallStat').textContent=doneRows+' / '+totalRows+' products done ('+pct+'%) - '+done+'/'+total+' chunks';
+}
+
+function finishAll(){
+  const total=cleanedChunks.reduce((s,c)=>s+c.length,0);
+  document.getElementById('dlAllWrap').style.display='flex';
+  renderTimeReport(total);
+  const sum=document.getElementById('summary');sum.style.display='block';
+  sum.textContent='All '+chunks.length+' chunks done! '+total+' rows cleaned.';
+  document.getElementById('modeInfo').textContent='Download each chunk or all combined below.';
+  updateOverall();log('\nAll done! Total: '+total+' rows');
+  const btn=document.getElementById('btnStart');btn.textContent='All done';btn.disabled=true;
+}
+
+function renderTimeReport(totalRows){
+  const done=chunkTimes.filter(t=>t);
+  if(!done.length) return;
+  const grandSec=grandStart?(Date.now()-grandStart)/1000:done.reduce((s,t)=>s+t.wall,0);
+  const sumWall=done.reduce((s,t)=>s+t.wall,0);
+  const avg=sumWall/done.length;
+  const fastest=done.reduce((a,t)=>t.wall<a.wall?t:a,done[0]);
+  const slowest=done.reduce((a,t)=>t.wall>a.wall?t:a,done[0]);
+  const rps=totalRows/sumWall;
+  let cells='';
+  chunkTimes.forEach((t,i)=>{if(!t)return;cells+='<div class="tr-cell"><div class="k">Chunk '+(i+1)+' ('+t.rows+' rows)</div><div class="v">'+fmtTime(t.wall)+'</div></div>';});
+  document.getElementById('trGrid').innerHTML=cells;
+  document.getElementById('trTotal').innerHTML=
+    '<div class="item"><div class="k">Total time</div><div class="v">'+fmtTime(grandSec)+'</div></div>'+
+    '<div class="item"><div class="k">Avg / chunk</div><div class="v">'+fmtTime(avg)+'</div></div>'+
+    '<div class="item"><div class="k">Speed</div><div class="v">'+rps.toFixed(2)+' rows/s</div></div>'+
+    '<div class="item"><div class="k">Fastest</div><div class="v">'+fmtTime(fastest.wall)+'</div></div>'+
+    '<div class="item"><div class="k">Slowest</div><div class="v">'+fmtTime(slowest.wall)+'</div></div>';
+  document.getElementById('timeReport').style.display='block';
+  log('\nTiming: total '+fmtTime(grandSec)+', avg '+fmtTime(avg)+'/chunk, '+rps.toFixed(2)+' rows/s');
+}
+
+function setSt(i,cls,label){const el=document.getElementById('st'+i);el.textContent=label;el.className='badge b-'+cls;}
+
+function log(msg,type){
+  const b=document.getElementById('logBox');
+  if(type){const s=document.createElement('span');s.className=type;s.textContent=msg+'\n';b.appendChild(s);}
+  else b.appendChild(document.createTextNode(msg+'\n'));
+  b.scrollTop=b.scrollHeight;
+}
+
+function makeXlsx(rows){
+  const ws=XLSX.utils.json_to_sheet(rows,{header:outOrder});
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Cleaned');
+  const out=XLSX.write(wb,{bookType:'xlsx',type:'array'});
+  return new Blob([out],{type:'application/octet-stream'});
+}
+function triggerDownload(blob,fn){const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=fn;document.body.appendChild(a);a.click();document.body.removeChild(a);setTimeout(()=>URL.revokeObjectURL(url),5000);}
+function dlChunk(i){if(!cleanedChunks[i]||!cleanedChunks[i].length) return false;triggerDownload(makeXlsx(cleanedChunks[i]),'cleaned_chunk'+(i+1)+'.xlsx');return false;}
+function dlAll(){const all=cleanedChunks.reduce((a,c)=>a.concat(c),[]);if(!all.length) return false;triggerDownload(makeXlsx(all),'cleaned_products_all.xlsx');return false;}
+function sleep(ms){return new Promise(r=>setTimeout(r,ms));}
+
+// ---------- Remember API key (works once hosted, not in sandboxed preview) ----------
+const KEY_STORE='gemini_api_key_cleaner';
+function loadSavedKey(){
+  try{
+    const saved=localStorage.getItem(KEY_STORE);
+    if(saved){
+      document.getElementById('apiKey').value=saved;
+      document.getElementById('rememberKey').checked=true;
+      document.getElementById('keyStatus').textContent='Key loaded from this browser';
+    }
+  }catch(e){/* localStorage blocked (e.g. preview) - ignore */}
+}
+function onRememberToggle(){
+  const on=document.getElementById('rememberKey').checked;
+  const status=document.getElementById('keyStatus');
+  try{
+    if(on){
+      const k=document.getElementById('apiKey').value.trim();
+      if(k){localStorage.setItem(KEY_STORE,k);status.textContent='Key saved on this browser';}
+      else{status.textContent='Enter a key first, then it will be saved';}
+    }else{
+      localStorage.removeItem(KEY_STORE);
+      status.textContent='Key removed from this browser';
+    }
+  }catch(e){status.textContent='Cannot save here (will work once hosted)';}
+}
+// Save automatically as the user types, if remember is on
+window.addEventListener('DOMContentLoaded',()=>{
+  loadSavedKey();
+  document.getElementById('apiKey').addEventListener('input',()=>{
+    if(document.getElementById('rememberKey').checked){
+      try{
+        const k=document.getElementById('apiKey').value.trim();
+        if(k){localStorage.setItem(KEY_STORE,k);document.getElementById('keyStatus').textContent='Key saved on this browser';}
+      }catch(e){}
+    }
+  });
+});
+
+</script>
+</body>
+</html>
